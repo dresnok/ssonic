@@ -1,156 +1,70 @@
-# Ssonic
+# SSONIC — Vue 3 + Vite
 
-**Ssonic** to nowoczesny i responsywny szablon galerii online, przygotowany z myślą o prostym prezentowaniu zdjęć oraz portfolio w przeglądarce.
+Aplikacja galerii fotograficznej wykorzystująca Vue 3, Vite oraz PHP.
 
-Projekt został stworzony przy użyciu **Vue 3** oraz **Vite**. Szablon można pobrać, uruchomić lokalnie i dostosować do własnych potrzeb.
-
-## Demo
-
-Demo projektu dostępne jest pod adresem:
-
-```txt
-https://ssonic.progra24.pl/
-```
-
-## Repozytorium
-
-Kod źródłowy projektu:
-
-```txt
-https://github.com/dresnok/ssonic
-```
-
-## Funkcje projektu
-
-* responsywna galeria zdjęć,
-* automatyczne generowanie miniaturek,
-* tryb podglądu fullscreen,
-* pokaz slajdów,
-* lekka i przejrzysta struktura projektu,
-* brak logowania i kont użytkowników,
-* możliwość łatwego dostosowania szablonu do własnych potrzeb.
-
-## Technologie
-
-Projekt wykorzystuje:
-
-* Vue 3,
-* Vite,
-* JavaScript,
-* HTML,
-* CSS.
-
-## Jak uruchomić projekt lokalnie
-
-1. **Sklonuj repozytorium:**
-
-```bash
-git clone https://github.com/dresnok/ssonic.git
-```
-
-2. **Wejdź do katalogu projektu:**
-
-```bash
-cd ssonic
-```
-
-3. **Zainstaluj wymagane biblioteki:**
+## Instalacja i uruchomienie
 
 ```bash
 npm install
-```
-
-4. **Uruchom serwer deweloperski:**
-
-```bash
 npm run dev
 ```
 
-Po uruchomieniu tej komendy projekt powinien być dostępny w przeglądarce pod adresem:
-
-```txt
-http://localhost:5173/
-```
-
-## Budowanie wersji produkcyjnej
-
-Aby wygenerować wersję produkcyjną projektu, użyj komendy:
+Kompilacja wersji produkcyjnej:
 
 ```bash
 npm run build
 ```
 
-Po zakończeniu budowania gotowe pliki znajdziesz w katalogu:
+## Katalog fotografii
 
-```txt
-dist
-```
+Główny katalog zdjęć:
 
-## Podgląd wersji produkcyjnej
+`./foto/`
 
-Po zbudowaniu projektu możesz sprawdzić wersję produkcyjną lokalnie:
+Kategorie i podkategorie tworzymy poprzez dodawanie katalogów, np.:
 
-```bash
-npm run preview
-```
+- `./foto/krajobraz/`
+- `./foto/architektura/`
+- `./foto/natura/`
 
-## Struktura projektu
+## Konfiguracja
 
-Przykładowa struktura katalogów:
+Plik konfiguracyjny:
 
-```txt
-ssonic/
-├── public/
-├── src/
-│   ├── assets/
-│   ├── components/
-│   ├── App.vue
-│   └── main.js
-├── index.html
-├── package.json
-├── vite.config.js
-└── README.md
-```
+`./src_my_source/config.js`
 
-## Dostosowanie projektu
+Umożliwia konfigurację:
 
-Szablon możesz dostosować do własnych potrzeb, modyfikując pliki znajdujące się w katalogu `src`.
+- Dozwolonych rozszerzeń plików.
+- Domyślnej liczby zdjęć na stronie.
+- Motywu kolorystycznego.
+- Informacji wyświetlanych na miniaturach.
+- Ustawień kolażu, pokazu slajdów i pełnego ekranu.
 
-Najczęściej edytowane elementy to:
+Preferencje użytkownika zapisywane są w `localStorage`.
 
-* wygląd galerii,
-* układ strony,
-* style CSS,
-* zdjęcia i multimedia,
-* teksty opisowe,
-* konfiguracja komponentów Vue.
+## Funkcjonalności
 
-## Przeznaczenie
+- Automatyczne generowanie miniatur.
+- Kategorie i paginacja.
+- Najnowsze zdjęcia.
+- Statystyki galerii i przestrzeni dyskowej.
+- Kolaż od 1 do 9 zdjęć.
+- Pokaz slajdów.
+- Pełny ekran.
+- Lupa fotograficzna.
+- Skróty klawiaturowe.
 
-Projekt został przygotowany głównie do użytku osobistego, jako prosty szablon galerii online lub portfolio.
+## Technologie
 
-Nie posiada systemu logowania, kont użytkowników ani zabezpieczeń hasłem.
+- Vue 3
+- Vite
+- PHP + GD
+- CSS
+- Lucide Icons
+- JSON
 
-## Pobieranie
+---
 
-Projekt można pobrać z repozytorium GitHub:
-
-```txt
-https://github.com/dresnok/ssonic
-```
-
-lub jako paczkę ZIP z poziomu strony demo, jeśli taka opcja jest dostępna.
-
-## Współpraca
-
-Jeśli chcesz pomóc w rozwoju projektu, możesz:
-
-* zgłosić błąd,
-* zaproponować nową funkcję,
-* przygotować własne poprawki,
-* utworzyć pull request w repozytorium.
-
-## Autor
-
-Projekt: **Ssonic**
-Repozytorium: `https://github.com/dresnok/ssonic`
+**Ostatnia aktualizacja:** 02.12.2026, 15:43  
+**Autor:** [asperion24.eu](https://asperion24.eu)

@@ -7,9 +7,9 @@ const buildId = new Date().toISOString()
 export default defineConfig({
   plugins: [vue()],
 
-  define: {
-    __APP_BUILD_ID__: JSON.stringify(buildId)
-  },
+define: {
+  __APP_BUILD_ID__: JSON.stringify(new Date().toISOString())
+},
 
   resolve: {
     alias: {

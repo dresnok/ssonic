@@ -1,38 +1,48 @@
 <template>
   <main class="hero portfolio3D" id="heroMain">
-    <header class="o-header">
-      <nav class="o-nav">
-        <div class="nav-left">
-          <div v-if="!galleryConfig.useDropdownFolders" class="menu-scroll-wrapper">
-            <button class="scroll-btn" type="button" @click="scrollMenu(-1)">‹</button>
-            <div ref="menuRef" class="menu-inline">
-              <button
-                type="button"
-                :class="{ active: !selectedFolder }"
-                @click="selectFolder('')"
-              >
-                Wszystkie
-              </button>
-              <button
-                v-for="folder in folders"
-                :key="folder"
-                type="button"
-                :class="{ active: selectedFolder === folder }"
-                @click="selectFolder(folder)"
-              >
+
+
+  
+
+    <section class="hero-portfolio">
+      <header class="hero-portfolio--header">
+        <h1 class="hero-portfolio--header-intro">Ssonic</h1>
+      </header>
+
+      <section class="gallery-dashboard" aria-label="Przegląd galerii">
+        <div class="dashboard-latest">
+          <h2>Najnowsze zdjęcia</h2>
+          <p v-if="loading">Ładowanie zdjęć…</p>
+          <p v-else-if="!latestPhotos.length">Brak zdjęć.</p>
+          <div class="latest-grid">
+            <button
+              v-for="img in latestPhotos"
+              :key="img.url"
+              type="button"
+              class="c-card latest-card"
+              :title="img.url.split('/').pop()"
+              @click="openPreview(img, 'latest')"
+            >
+              <img class="c-card--image" :src="img.thumb || img.url" :alt="img.url.split('/').pop()" loading="lazy" />
+            </button>
+          </div>
+		  
+		        <div class="nav-left">
+          <div class="category-menu" @mouseenter="categoryMenuOpen = true"
+            @mouseleave="categoryMenuOpen = false" @keydown.esc="categoryMenuOpen = false"
+            @focusout="closeCategoryOnBlur">
+            <button type="button" class="category-trigger" :aria-expanded="categoryMenuOpen"
+              aria-controls="gallery-category-list" @click="categoryMenuOpen = !categoryMenuOpen">
+              {{ selectedFolder || 'Wszystkie' }} <span aria-hidden="true">▾</span>
+            </button>
+            <div v-show="categoryMenuOpen" id="gallery-category-list" class="category-list">
+              <button type="button" :class="{ active: !selectedFolder }"
+                @click="chooseCategory('')">Wszystkie</button>
+              <button v-for="folder in folders" :key="folder" type="button"
+                :class="{ active: selectedFolder === folder }" @click="chooseCategory(folder)">
                 {{ folder }}
               </button>
             </div>
-            <button class="scroll-btn" type="button" @click="scrollMenu(1)">›</button>
-          </div>
-
-          <div v-else class="folder-select">
-            <select id="folder" v-model="selectedFolder" @change="selectFolder(selectedFolder)">
-              <option value="">Wszystkie</option>
-              <option v-for="folder in folders" :key="folder" :value="folder">
-                {{ folder }}
-              </option>
-            </select>
           </div>
         </div>
 
@@ -47,63 +57,82 @@
             </button>
           </div>
         </div>
+        </div>
 		
-<div class="nav-right">
+		
+        <aside class="dashboard-stats">
+          <div class="stats-inner" tabindex="0" aria-label="Statystyki galerii">
+            <div class="dashboard-actions">
+              <button type="button" :disabled="!paginated.length" @click="openTools">
+                <Settings /> Narzędzia
+              </button>
+            </div>
 
-<label class="form__check slideshow-toggle">
-  <input
-    class="cfg-checkbox"
-    type="checkbox"
-    :checked="previewControlsVisible"
-    @change="togglePreviewControls"
-  />
+            <h2><ChartNoAxesColumn /> Statystyki</h2>
+            <p v-if="loading">Ładowanie statystyk…</p>
+            <div v-else>
+              <div>Kategorie: {{ serverStats?.total_folders ?? folders.length }}</div>
+              <div>Wszystkie zdjęcia: {{ allPhotos.length }}</div>
+              <div>Zdjęcia w wybranej kategorii: {{ filtered.length }}</div>
+              <div>Zajęte miejsce (oryginały): {{ formatStatsBytes(galleryStats.total) }}</div>
+              <div>Najmniejszy plik: {{ formatStatsBytes(galleryStats.min) }}</div>
+              <div>Największy plik: {{ formatStatsBytes(galleryStats.max) }}</div>
+              <div>Średni rozmiar: {{ formatStatsBytes(galleryStats.average) }}</div>
+              <div>Najpopularniejsze rozszerzenie: {{ galleryStats.extensions.find(item => item.count)?.name.toUpperCase() || '—' }}</div>
 
-  <span class="slideshow-icon" aria-hidden="true">
-<svg width="80" height="80" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <path d="M27 46C27 45.4477 27.4477 45 28 45H52C52.5523 45 53 45.4477 53 46V54.1672C53 60.9975 49.8275 67.4404 44.4136 71.6049L40.65 74.5C40.2668 74.7948 39.7332 74.7948 39.35 74.5L35.5864 71.6049C30.1725 67.4404 27 60.9975 27 54.1672V46Z" stroke="#C2CCDE" stroke-linecap="round" stroke-linejoin="round" />
-  <path d="M40 21V49" stroke="#C2CCDE" stroke-linecap="round" stroke-linejoin="round" />
-  <path d="M47.5 5H32.5C32.2239 5 32 5.22386 32 5.5V12.6863C32 14.808 32.8429 16.8429 34.3431 18.3431L34.8787 18.8787C36.2369 20.2369 38.0791 21 40 21C41.9209 21 43.7631 20.2369 45.1213 18.8787L45.6569 18.3431C47.1571 16.8429 48 14.808 48 12.6863V5.5C48 5.22386 47.7761 5 47.5 5Z" stroke="#C2CCDE" stroke-linecap="round" stroke-linejoin="round" />
-</svg>
-  </span>
-</label>
-  
-</div>
-      </nav>
-    </header>
+              <template v-if="serverStats">
+                <div>Kategorie bez zdjęć w danym folderze: {{ serverStats.empty_folders }}</div>
+                <div>Pliki miniatur: {{ serverStats.thumb_count }}</div>
+                <div>Zajęte miejsce (miniatury): {{ formatStatsBytes(serverStats.thumb_size) }}</div>
+                <div>Oryginały + miniatury: {{ formatStatsBytes(serverStats.total + serverStats.thumb_size) }}</div>
+                <div>Pliki spoza dozwolonych formatów: {{ serverStats.excluded_files }}</div>
+                <div>Zdjęcia z nieczytelnym nagłówkiem: {{ serverStats.unreadable_image_headers }}</div>
+                <div>Wolne miejsce na dysku zdjęć: {{ formatStatsBytes(serverStats.disk_free) }}</div>
+                <div>Pojemność dysku zdjęć: {{ formatStatsBytes(serverStats.disk_total) }}</div>
+                <div>Ostatni skan: {{ new Date(serverStats.generated_at).toLocaleString('pl-PL') }}</div>
+              </template>
+              <div v-else>Rozszerzone statystyki serwera niedostępne.</div>
 
-    <section class="hero-portfolio">
-      <header class="hero-portfolio--header">
-        <h1 class="hero-portfolio--header-intro">Ssonic</h1>
-      </header>
+              <h3><Files /> Rozszerzenia plików</h3>
 
-      <div v-if="loading" class="loader-screen">
-        <div class="loader"></div>
-        <p>Generuję miniatury i ładuję galerię...</p>
-      </div>
+              <div v-for="item in galleryStats.extensions" :key="item.name">
+                {{ item.name.toUpperCase() }}: {{ item.count }} zdjęć · {{ formatStatsBytes(item.size) }}
+                ({{ item.count ? item.percent + '%' : 'brak zdjęć' }})
+              </div>
 
-      <article v-else class="hero-portfolio--grid">
-        <button
-          v-for="(img, index) in paginated"
-          :key="`${img.url}-${index}`"
-          type="button"
-          class="hero-portfolio--grid-item c-card"
-          :class="{
-            'is-focus': focusedIndex === index,
-            'no-focus': focusedIndex !== null && focusedIndex !== index,
-          }"
-          @mouseenter="focusedIndex = index"
-          @mouseleave="focusedIndex = null"
-          @click="openPreview(img)"
-        >
-          <img class="c-card--image" :src="img.thumb" loading="lazy" alt="" />
-<span
-  v-if="showCaptions && getCardCaption(img)"
-  class="c-card--name"
->
-  {{ getCardCaption(img) }}
-</span>
-        </button>
-      </article>
+              <h3><FolderOpen /> Zdjęcia według kategorii</h3>
+
+              <div v-for="item in galleryStats.categories" :key="item.name" :title="item.name">
+                {{ item.name || 'Bez kategorii' }}: {{ item.count }} · {{ formatStatsBytes(item.size) }}
+              </div>
+              <p v-if="!galleryStats.categories.length">Brak zdjęć.</p>
+            </div>
+
+            <div class="keyboard-shortcuts">
+              <h3><Keyboard /> Skróty klawiaturowe</h3>
+
+              <div><kbd>←</kbd> Poprzednie zdjęcie</div>
+              <div><kbd>→</kbd> Następne zdjęcie</div>
+              <div><kbd>SPACE</kbd> Następne zdjęcie</div>
+              <div><kbd>ENTER</kbd> Poprzednie zdjęcie</div>
+              <div><kbd>Z</kbd> Start / Stop pokazu</div>
+              <div><kbd>F</kbd> Pełny ekran</div>
+              <div><kbd>ESC</kbd> Wyjście</div>
+            </div>
+          </div>
+        </aside>
+      </section>
+
+
+
+    <GalleryContainer
+      :loading="loading"
+      :paginated="paginated"
+      :show-captions="showPhotoInfo"
+      :get-card-caption="getCardCaption"
+      @open-preview="openPreview"
+    />
+
     </section>
 
 
@@ -113,6 +142,7 @@
   <div
   v-if="selectedImage"
   ref="modalContainerRef"
+  tabindex="-1"
   class="ed-modal-container"
   :class="{
     'is-active': modalActive,
@@ -136,13 +166,34 @@
   🔍 Lupa
 </button>
 
-<button type="button" @click="collageMode = !collageMode">
-  {{ collageMode ? 'Pojedyncze zdjęcie' : 'Kolaż' }}
-</button>
+<label class="collage-count-control">
+  Liczba zdjęć:
+  <select v-model.number="collageCount" aria-label="Liczba zdjęć">
+    <option v-for="count in 9" :key="count" :value="count">{{ count }}</option>
+  </select>
+</label>
 
 <button type="button" @click="togglePreviewFullscreen">
   ⛶ Fullscreen
 </button>
+<label class="fullscreen-auto-control" title="Otwieraj zdjęcia automatycznie na pełnym ekranie">
+  <input v-model="autoFullscreen" type="checkbox" /> Auto
+</label>
+<label class="fullscreen-auto-control">
+  <input v-model="showPhotoInfo" type="checkbox" /> Pokazuj informacje o zdjęciu
+</label>
+<label class="collage-count-control">
+  Tło:
+  <select v-model="background" aria-label="Motyw tła">
+    <option v-for="theme in backgroundOptions" :key="theme" :value="theme">{{ theme }}</option>
+  </select>
+</label>
+<label class="collage-count-control">
+  Zdjęć na stronie:
+  <select v-model.number="perPage" aria-label="Zdjęć na stronie">
+    <option v-for="count in perPageOptions" :key="count" :value="count">{{ count }}</option>
+  </select>
+</label>
 <button
   class="preview-controls-close"
   type="button"
@@ -160,6 +211,7 @@
       type="number"
       min="1"
       max="60"
+      @change="slideshowSeconds = clampInteger(slideshowSeconds, 1, 60, defaultSeconds)"
     />
     s
   </label>
@@ -193,16 +245,14 @@
     '--collage-rows': collageRows
   }"
 >
+<div v-for="image in collageImages" :key="image.url" class="collage-photo">
 <img
-  v-for="image in collageImages"
-  :key="image.url"
   :src="image.url"
   :alt="image.caption || ''"
   @mousemove="moveMagnifier($event, image.url)"
   @mouseleave="hideMagnifier"
 />
-  
-  
+</div>
 </div>
 <img
 v-else
@@ -285,6 +335,8 @@ v-else
       {{ slideshowMessage }}
     </div>
   </main>
+  
+  <AppUpdateTooltip />
 </template>
 
 <script setup>
@@ -296,10 +348,22 @@ import {
   onMounted,
   onUnmounted,
 } from 'vue'
+import GalleryContainer from './components/GalleryContainer.vue'
+import AppUpdateTooltip from './components/AppUpdateTooltip.vue'
 
+import {
+  ChartNoAxesColumn,
+  Files,
+  FolderOpen,
+  Keyboard,
+  Settings,
+  HardDrive,
+  Images
+} from 'lucide-vue-next'
 
 const galleryConfig = window.galleryConfig || {}
 const allPhotos = ref([])
+const serverStats = ref(null)
 const filtered = ref([])
 const folders = ref([])
 const selectedFolder = ref('')
@@ -307,10 +371,8 @@ const selectedImage = ref(null)
 const modalActive = ref(false)
 const modalRemoving = ref(false)
 const loading = ref(true)
-const focusedIndex = ref(null)
-const menuRef = ref(null)
+const categoryMenuOpen = ref(false)
 const page = ref(1)
-const perPage = galleryConfig.perPage || 40
 const showCaptions = galleryConfig.showCaptions ?? true
 const enableToasts = galleryConfig.enableToasts ?? true
 const showImageCounter = galleryConfig.showImageCounter ?? true
@@ -349,8 +411,21 @@ const moveMagnifier = (event, imageUrl) => {
   const img = event.currentTarget
   const rect = img.getBoundingClientRect()
 
-  const x = event.clientX - rect.left
-  const y = event.clientY - rect.top
+  if (!img.naturalWidth || !img.naturalHeight || !rect.width || !rect.height) {
+    hideMagnifier()
+    return
+  }
+  const scale = getComputedStyle(img).objectFit === 'cover'
+    ? Math.max(rect.width / img.naturalWidth, rect.height / img.naturalHeight)
+    : Math.min(rect.width / img.naturalWidth, rect.height / img.naturalHeight)
+  const renderedWidth = img.naturalWidth * scale
+  const renderedHeight = img.naturalHeight * scale
+  const x = event.clientX - rect.left - (rect.width - renderedWidth) / 2
+  const y = event.clientY - rect.top - (rect.height - renderedHeight) / 2
+  if (x < 0 || y < 0 || x > renderedWidth || y > renderedHeight) {
+    hideMagnifier()
+    return
+  }
 
   const url = img.currentSrc || img.src || imageUrl
 
@@ -359,7 +434,7 @@ const moveMagnifier = (event, imageUrl) => {
     left: event.clientX + 22,
     top: event.clientY + 22,
     size: MAGNIFIER_SIZE,
-    backgroundSize: `${rect.width * MAGNIFIER_ZOOM}px ${rect.height * MAGNIFIER_ZOOM}px`,
+    backgroundSize: `${renderedWidth * MAGNIFIER_ZOOM}px ${renderedHeight * MAGNIFIER_ZOOM}px`,
     backgroundPosition: `${-(x * MAGNIFIER_ZOOM - MAGNIFIER_SIZE / 2)}px ${-(y * MAGNIFIER_ZOOM - MAGNIFIER_SIZE / 2)}px`,
   }
 }
@@ -371,56 +446,76 @@ const modalContainerRef = ref(null)
 const previewFullscreen = ref(false)
 
 const togglePreviewFullscreen = async () => {
-  if (document.fullscreenElement) {
-    await document.exitFullscreen()
-    return
+  try {
+    if (document.fullscreenElement === modalContainerRef.value && document.fullscreenElement) {
+      await document.exitFullscreen()
+      return
+    }
+    await modalContainerRef.value?.requestFullscreen?.()
+  } catch (error) {
+    console.warn('Fullscreen niedostępny:', error)
   }
-
-  await modalContainerRef.value?.requestFullscreen()
 }
 
 const handleFullscreenChange = () => {
-  previewFullscreen.value = !!document.fullscreenElement
+  const wasFullscreen = previewFullscreen.value
+  previewFullscreen.value = !!modalContainerRef.value && document.fullscreenElement === modalContainerRef.value
+  if (wasFullscreen && !previewFullscreen.value && autoFullscreen.value && selectedImage.value && !modalRemoving.value) {
+    previewControlsVisible.value = false
+    closePreview()
+  }
 }
 
-const PREVIEW_CONTROLS_KEY = 'previewControlsHidden'
-
-const previewControlsVisible = ref(
-  localStorage.getItem(PREVIEW_CONTROLS_KEY) !== '1'
-)
-
-const showPreviewControls = () => {
-  localStorage.removeItem(PREVIEW_CONTROLS_KEY)
-  previewControlsVisible.value = true
-}
-
+const previewControlsVisible = ref(false)
 const hidePreviewControls = () => {
-  localStorage.setItem(PREVIEW_CONTROLS_KEY, '1')
   previewControlsVisible.value = false
+  closePreview()
 }
 
-const togglePreviewControls = (event) => {
-  event.target.checked
-    ? showPreviewControls()
-    : hidePreviewControls()
+// Preferencje podglądu zapisane lokalnie w przeglądarce.
+const previewSettingsKey = 'ssonic.gallery.preview.v1'
+let savedPreviewSettings = {}
+try {
+  savedPreviewSettings = JSON.parse(localStorage.getItem(previewSettingsKey) || '{}') || {}
+} catch { /* Niedostępny zapis lokalny lub uszkodzone dane. */ }
+
+const clampInteger = (value, min, max, fallback) => {
+  const n = Number(value)
+  return value === '' || value == null || !Number.isFinite(n)
+    ? fallback
+    : Math.min(max, Math.max(min, Math.round(n)))
 }
+const backgroundOptions = ['dark', 'green', 'blue', 'red', 'purple']
+const normalizeBackground = (value) => backgroundOptions.includes(value) ? value : null
+const background = ref(normalizeBackground(savedPreviewSettings.background) ?? normalizeBackground(galleryConfig.background) ?? 'dark')
+const defaultPerPage = clampInteger(galleryConfig.perPage, 1, 1000, 40)
+const perPage = ref(clampInteger(savedPreviewSettings.perPage, 1, 1000, defaultPerPage))
+const perPageOptions = computed(() => [...new Set([10, 20, 40, 60, 80, 100, 150, 200, defaultPerPage, perPage.value])].sort((a, b) => a - b))
 
+const defaultSeconds = clampInteger((galleryConfig.slideshowInterval ?? 4000) / 1000, 1, 60, 4)
+const defaultCollageCount = clampInteger(galleryConfig.collageCount, 2, 9, 4)
+const slideshowSeconds = ref(clampInteger(savedPreviewSettings.slideshowSeconds, 1, 60, defaultSeconds))
+// Migracja poprzedniego zapisu: wyłączony kolaż oznacza jedno zdjęcie.
+const collageCount = ref(savedPreviewSettings.collageMode === false
+  ? 1
+  : clampInteger(savedPreviewSettings.collageCount, 1, 9,
+      savedPreviewSettings.collageMode === true ? defaultCollageCount : 1))
+const collageMode = computed(() => collageCount.value > 1)
+const autoFullscreen = ref(savedPreviewSettings.autoFullscreen ?? galleryConfig.autoFullscreen ?? false)
 
+const showPhotoInfo = ref(savedPreviewSettings.showPhotoInfo ?? showCaptions)
 
-
-
-
-const collageMode = ref(false)
-
-const slideshowSeconds = ref(
-  Math.max(1, (galleryConfig.slideshowInterval ?? 4000) / 1000)
-)
-
-
-
-const collageCount = computed(() => {
-  const count = Number(galleryConfig.collageCount) || 4
-  return Math.min(Math.max(count, 1), 22)
+watch([slideshowSeconds, collageCount, autoFullscreen, showPhotoInfo, background, perPage], () => {
+  try {
+    localStorage.setItem(previewSettingsKey, JSON.stringify({
+      background: background.value,
+      perPage: perPage.value,
+      autoFullscreen: autoFullscreen.value,
+      showPhotoInfo: showPhotoInfo.value,
+      slideshowSeconds: clampInteger(slideshowSeconds.value, 1, 60, defaultSeconds),
+      collageCount: collageCount.value,
+    }))
+  } catch { /* Galeria działa również bez localStorage. */ }
 })
 
 const collageImages = computed(() => {
@@ -435,18 +530,18 @@ const collageImages = computed(() => {
   )
 })
 const collageColumns = computed(() =>
-  Math.ceil(Math.sqrt(collageImages.value.length))
+  Math.max(1, Math.ceil(Math.sqrt(collageImages.value.length)))
 )
 
 const collageRows = computed(() =>
-  Math.ceil(collageImages.value.length / collageColumns.value)
+  Math.ceil(collageImages.value.length / Math.max(1, collageColumns.value))
 )
 const startSlideshow = () => {
   clearInterval(slideshowTimer)
 
   slideshowActive.value = true
 
-  const delay = Math.max(1, Number(slideshowSeconds.value) || 4) * 1000
+  const delay = clampInteger(slideshowSeconds.value, 1, 60, defaultSeconds) * 1000
 
   slideshowTimer = setInterval(nextImage, delay)
 }
@@ -457,7 +552,12 @@ watch(slideshowSeconds, () => {
 
 const thumbnailStripRef = ref(null)
 
-const previewImages = computed(() => filtered.value)
+// Najnowsze w całej galerii, niezależnie od aktywnej kategorii.
+const latestPhotos = computed(() => [...allPhotos.value]
+  .sort((a, b) => String(b.mtime || '').localeCompare(String(a.mtime || '')) || a.url.localeCompare(b.url))
+  .slice(0, 16))
+const previewSource = ref('gallery')
+const previewImages = computed(() => previewSource.value === 'latest' ? latestPhotos.value : filtered.value)
 
 const getImageCounterText = (image) => {
   if (!showImageCounter) return ''
@@ -563,10 +663,11 @@ watch(
   }
 )
 
-const pages = computed(() => Math.max(1, Math.ceil(filtered.value.length / perPage)))
+const pages = computed(() => Math.max(1, Math.ceil(filtered.value.length / perPage.value)))
+watch(perPage, () => { page.value = 1 })
 const paginated = computed(() => {
-  const start = (page.value - 1) * perPage
-  return filtered.value.slice(start, start + perPage)
+  const start = (page.value - 1) * perPage.value
+  return filtered.value.slice(start, start + perPage.value)
 })
 
 
@@ -642,11 +743,15 @@ const selectFolder = (folder) => {
     : allPhotos.value
 }
 
-const scrollMenu = (direction) => {
-  const menu = menuRef.value
-  if (!menu) return
-  const step = menu.querySelector('button')?.offsetWidth || 200
-  menu.scrollLeft += direction * step * 2
+const chooseCategory = (folder) => {
+  selectFolder(folder)
+  categoryMenuOpen.value = false
+}
+
+const closeCategoryOnBlur = (event) => {
+  if (!event.currentTarget.contains(event.relatedTarget)) {
+    categoryMenuOpen.value = false
+  }
 }
 
 const next = () => {
@@ -657,20 +762,36 @@ const prev = () => {
   if (page.value > 1) page.value -= 1
 }
 
-const openPreview = async (image) => {
+const openPreview = async (image, source = 'gallery', withTools = false) => {
+  clearTimeout(closeTimer)
+  modalRemoving.value = false
+  previewSource.value = source
   selectedImage.value = image
-  previewControlsVisible.value =
-    localStorage.getItem(PREVIEW_CONTROLS_KEY) !== '1'
+  previewControlsVisible.value = withTools
 
   modalActive.value = false
 
   await nextTick()
 
   modalActive.value = true
+  modalContainerRef.value?.focus({ preventScroll: true })
+  // Narzędzia otwieramy bez auto-fullscreen, aby ustawienia były dostępne.
+  if (!withTools && autoFullscreen.value && !document.fullscreenElement) {
+    await togglePreviewFullscreen()
+  }
   scrollActiveThumbnail()
 }
 
+const openTools = () => {
+  const image = paginated.value[0]
+  if (image) openPreview(image, 'gallery', true)
+}
+
 const closePreview = () => {
+  modalRemoving.value = true
+  if (document.fullscreenElement && document.fullscreenElement === modalContainerRef.value) {
+    document.exitFullscreen().catch(() => {})
+  }
 	hideMagnifier()
   stopSlideshow()
   modalActive.value = false
@@ -707,23 +828,47 @@ function stopSlideshow() {
 }
 
 const handleKey = (event) => {
-  if (!selectedImage.value) return
-  if (event.key === ' ' || event.key === 'Spacebar') event.preventDefault()
+  if (!selectedImage.value || modalRemoving.value || event.isComposing) return
+  if (event.ctrlKey || event.metaKey || event.altKey) return
+
+if (event.key.toLowerCase() === 'z') {
+  event.preventDefault()
+  slideshowActive.value ? stopSlideshow() : startSlideshow()
+  return
+}
+
+  const editing = event.target?.closest?.('input, select, textarea, [contenteditable]:not([contenteditable="false"])')
+
+  // Strzałki działają również po kliknięciu przycisków i miniatur.
+  if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+    if (editing && modalContainerRef.value?.contains(editing)) return
+    event.preventDefault()
+    event.stopPropagation()
+    hideMagnifier()
+    if (event.key === 'ArrowRight') nextImage()
+    else prevImage()
+    return
+  }
 
   if (event.key === 'Escape') {
-  if (document.fullscreenElement) return
-  closePreview()
-}
- if (event.key.toLowerCase() === 'f') {
+    if (document.fullscreenElement) return
+    closePreview()
+    return
+  }
+
+  if (editing || event.target?.closest?.('button')) return
+
+  if (event.key.toLowerCase() === 'f') {
     event.preventDefault()
     togglePreviewFullscreen()
-  }
-  
-  if (event.key === 'ArrowRight' || event.key === ' ' || event.key === 'Spacebar') nextImage()
-  if (event.key === 'ArrowLeft') prevImage()
-  if (event.key === 'Enter') {
-    slideshowActive.value ? stopSlideshow() : startSlideshow()
-  }
+  } else if (event.key === ' ' || event.key === 'Spacebar') {
+    event.preventDefault()
+    nextImage()
+  } else if (event.key === 'Enter') {
+  event.preventDefault()
+  prevImage()
+  return
+}
 }
 
 
@@ -744,6 +889,9 @@ const loadGallery = async (force = false) => {
     loading.value = true
 
     try {
+if (!Array.isArray(galleryConfig.allowedExt)) {
+  throw new Error('Brak galleryConfig.allowedExt w config.js')
+}
 const params = new URLSearchParams({
   allowedExt: allowedExt.value.join(','),
 })
@@ -782,10 +930,24 @@ const response = await fetch(
       )
 
       selectFolder(selectedFolder.value)
+      serverStats.value = null
+      try {
+        const statsResponse = await fetch('/src_my_source/source/gallery_stats.json', { cache: 'no-store' })
+        if (!statsResponse.ok) throw new Error(`HTTP ${statsResponse.status}`)
+        const stats = await statsResponse.json()
+        if (stats.version !== 2 || stats.total_files !== photos.length ||
+            !Array.isArray(stats.extensions) || !Array.isArray(stats.categories)) {
+          throw new Error('Nieaktualne lub niezgodne statystyki')
+        }
+        serverStats.value = stats
+      } catch (error) {
+        console.warn('Statystyki serwera niedostępne:', error)
+      }
       galleryLoaded = true
     } catch (error) {
       console.error('Błąd ładowania galerii:', error)
 
+      serverStats.value = null
       allPhotos.value = []
       filtered.value = []
       folders.value = []
@@ -803,36 +965,83 @@ const response = await fetch(
 }
 
 const applyBackground = () => {
-  const allowedBackgrounds = ['dark', 'green', 'blue', 'red', 'purple']
-  const background = galleryConfig.background || 'dark'
-
-  document.body.dataset.background = allowedBackgrounds.includes(background)
-    ? background
-    : 'dark'
+  document.body.dataset.background = background.value
 }
+watch(background, applyBackground)
 
 const allowedExt = computed(() => {
-  const fallback = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'jfif']
-
   const extensions = Array.isArray(galleryConfig.allowedExt)
     ? galleryConfig.allowedExt
-    : fallback
+    : []
 
-  return extensions
-    .map((ext) => String(ext).replace(/^\./, '').toLowerCase().trim())
-    .filter(Boolean)
+  return [...new Set(extensions
+    .map(ext => String(ext).trim().replace(/^\.+/, '').toLowerCase())
+    .filter(ext => /^[a-z0-9]{1,16}$/.test(ext)))]
+})
+
+// Statystyki całej galerii — niezależnie od paginacji i filtra.
+const formatStatsBytes = (bytes) => {
+  if (bytes == null || !Number.isFinite(bytes)) return '—'
+  const units = ['B', 'KB', 'MB', 'GB', 'TB']
+  let value = bytes
+  let unit = 0
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024
+    unit++
+  }
+  return `${value.toLocaleString('pl-PL', { maximumFractionDigits: 2 })} ${units[unit]}`
+}
+
+const galleryStats = computed(() => {
+  if (serverStats.value) return serverStats.value
+  // Awaryjnie oblicz podstawowe statystyki z listy zdjęć.
+  const extensions = new Map(allowedExt.value.map(name => [name, { name, count: 0, size: 0 }]))
+  const categories = new Map()
+  let total = 0
+  let min = null
+  let max = null
+  let sizedCount = 0
+
+  for (const photo of allPhotos.value) {
+    const name = (photo.url.split('/').pop() || '').split('.').pop().toLowerCase()
+    const folder = photo.folder || ''
+    const bytes = Number(photo.size)
+    const validSize = photo.size != null && Number.isFinite(bytes) && bytes >= 0
+    const size = validSize ? bytes : 0
+    if (validSize) {
+      total += size
+      min = min === null ? size : Math.min(min, size)
+      max = max === null ? size : Math.max(max, size)
+      sizedCount++
+    }
+    if (!extensions.has(name)) extensions.set(name, { name, count: 0, size: 0 })
+    if (!categories.has(folder)) categories.set(folder, { name: folder, count: 0, size: 0 })
+    for (const item of [extensions.get(name), categories.get(folder)]) {
+      item.count++
+      item.size += size
+    }
+  }
+
+  return {
+    total, min, max,
+    average: sizedCount ? total / sizedCount : null,
+    extensions: [...extensions.values()]
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+      .map(item => ({ ...item, percent: allPhotos.value.length ? Math.round(item.count / allPhotos.value.length * 1000) / 10 : 0 })),
+    categories: [...categories.values()].sort((a, b) => a.name.localeCompare(b.name, 'pl')),
+  }
 })
 
 onMounted(() => {
   applyBackground()
-  window.addEventListener('keydown', handleKey)
+  window.addEventListener('keydown', handleKey, true)
   document.addEventListener('fullscreenchange', handleFullscreenChange)
   loadGallery()
 })
 
 onUnmounted(() => {
 	document.removeEventListener('fullscreenchange', handleFullscreenChange)
-  window.removeEventListener('keydown', handleKey)
+  window.removeEventListener('keydown', handleKey, true)
     clearInterval(slideshowTimer)
 
   clearTimeout(messageTimer)
@@ -842,420 +1051,7 @@ onUnmounted(() => {
 
 
 <style scoped>
-.ed-modal-content {
-  width: min(94vw, 1200px);
-  max-width: none !important;
-  height: calc(100vh - 130px);
-  max-height: none;
-
-  display: flex;
-  justify-content: center;
-  align-items: center;
-
-  background: transparent;
-}
-
-
-.ed-modal-container {
-  position: fixed;
-  inset: 0;
-  overflow: hidden;
-}
-
-.preview-main {
-  width: 100%;
-  height: 100%;
-  position: static;
-
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-
-.ed-modal-content--image {
-  width: auto;
-  height: auto;
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
-  display: block;
-}
-
-.preview-navigation {
-  position: fixed;
-  top: 50%;
-  z-index: 2100;
-
-  width: 52px;
-  height: 72px;
-  padding: 0;
-  border: 0;
-  border-radius: 8px;
-
-  background: rgba(0, 0, 0, 0.55);
-  color: #fff;
-  font-size: 2.5rem;
-  line-height: 1;
-  cursor: pointer;
-
-  transform: translateY(-50%);
-  transition:
-    background 0.2s ease,
-    opacity 0.2s ease;
-}
-
-.preview-navigation--left {
-  left: 24px;
-}
-
-.preview-navigation--right {
-  right: 24px;
-}
-
-.preview-navigation:hover {
-  background: rgba(0, 0, 0, 0.85);
-}
-
-.preview-navigation:active {
-  background: rgba(0, 0, 0, 1);
-}
-
-.preview-thumbnails-container {
-  position: absolute;
-  left: 50%;
-  bottom: 20px;
-  z-index: 2200;
-
-  width: min(90vw, 1100px);
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-
-  transform: translateX(-50%);
-}
-
-.preview-thumbnails {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  gap: 0.5rem;
-
-  overflow-x: auto;
-  overflow-y: hidden;
-
-  padding: 0.5rem;
-  border-radius: 8px;
-
-  background: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(6px);
-
-  scroll-behavior: smooth;
-  scrollbar-width: thin;
-}
-
-.preview-thumbnail {
-  width: 76px;
-  height: 60px;
-  flex: 0 0 76px;
-  padding: 0;
-  border: 2px solid transparent;
-  border-radius: 4px;
-  overflow: hidden;
-  background: #111;
-  opacity: 0.55;
-  cursor: pointer;
-  transition:
-    opacity 0.2s ease,
-    border-color 0.2s ease,
-    transform 0.2s ease;
-}
-
-.preview-thumbnail img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.preview-thumbnail:hover {
-  opacity: 0.9;
-  transform: translateY(-2px);
-}
-
-.preview-thumbnail.is-active {
-  border-color: #fff;
-  opacity: 1;
-}
-
-.thumbnail-scroll-button {
-  width: 36px;
-  height: 60px;
-  flex: 0 0 36px;
-  padding: 0;
-  border: 0;
-  border-radius: 4px;
-  background: rgba(0, 0, 0, 0.65);
-  color: #fff;
-  font-size: 2rem;
-  cursor: pointer;
-}
-
-.thumbnail-scroll-button:hover {
-  background: rgba(0, 0, 0, 0.9);
-}
-
-@media (max-width: 640px) {
-  .preview-thumbnail {
-    width: 62px;
-    height: 50px;
-    flex-basis: 62px;
-  }
-
-  .thumbnail-scroll-button {
-    display: none;
-  }
-
-  .preview-navigation {
-    width: 42px;
-    height: 58px;
-    font-size: 2rem;
-  }
-
-  .preview-navigation--left {
-    left: 8px;
-  }
-
-  .preview-navigation--right {
-    right: 8px;
-  }
-
-  .preview-thumbnails-container {
-    bottom: 8px;
-    width: calc(100vw - 16px);
-  }
-
-  .preview-thumbnails {
-    padding: 0.35rem;
-  }
-
-  .ed-modal-content {
-    height: calc(100vh - 90px);
-  }
-
-  .ed-modal-content--image {
-    max-height: calc(100vh - 115px);
-  }
-}
-
-
-.preview-controls {
-  position: fixed;
-  top: 20px;
-  left: 50%;
-  z-index: 9999;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px;
-  background: white;
-  color: black;
-  border: 2px solid red;
-}
-
-.preview-controls input {
-  width: 65px;
-}
-
-
-
-
-
-.preview-controls-close {
-  position: absolute;
-  top: -10px;
-  right: -10px;
-
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-
-  background: #111;
-  color: #fff;
-  font-size: 20px;
-  line-height: 28px;
-  cursor: pointer;
-}
-
-
-/* przycisk */
-
-.form__check {
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-input.cfg-checkbox {
-  appearance: none;
-  -webkit-appearance: none;
-
-  width: 18px;
-  height: 18px;
-  min-width: 18px;
-  flex: 0 0 18px;
-
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 4px;
-
-  background: rgba(255,255,255,.14);
-  display: inline-grid;
-  place-items: center;
-  cursor: pointer;
-}
-
-input.cfg-checkbox::after {
-  content: "";
-  width: 10px;
-  height: 10px;
-  border-radius: 2px;
-  background: rgba(255,255,255,.9);
-  transform: scale(0);
-  transition: transform 140ms ease;
-}
-
-input.cfg-checkbox:checked {
-  background: rgba(52,165,142,.65);
-}
-
-input.cfg-checkbox:checked::after {
-  transform: scale(1);
-}
-
-input.cfg-checkbox:focus-visible {
-  outline: 2px solid rgba(255,255,255,.28);
-  outline-offset: 3px;
-}
-
-
-/* fullscreen */
-.ed-modal-container.is-fullscreen {
-  background: #000;
-}
-
-.ed-modal-container.is-fullscreen .preview-controls,
-.ed-modal-container.is-fullscreen .preview-thumbnails-container,
-.ed-modal-container.is-fullscreen .preview-navigation {
-  display: none;
-}
-
-.ed-modal-container.is-fullscreen .ed-modal-content {
-  width: 100vw;
-  height: 100vh;
-}
-
-.ed-modal-container.is-fullscreen .preview-main {
-  width: 100vw;
-  height: 100vh;
-  background: #000;
-}
-
-.ed-modal-container.is-fullscreen .ed-modal-content--image {
-  max-width: 100vw;
-  max-height: 100vh;
-  object-fit: contain;
-}
-
-.preview-collage {
-  width: min(90vw, 1100px);
-  height: calc(100vh - 160px);
-  display: grid;
-  gap: 8px;
-  grid-template-columns: repeat(var(--collage-columns), 1fr);
-  grid-template-rows: repeat(var(--collage-rows), 1fr);
-}
-
-.preview-collage img {
-  width: 100%;
-  height: 100%;
-  min-width: 0;
-  min-height: 0;
-  object-fit: cover;
-}
-
-.ed-modal-container.is-fullscreen .preview-collage {
-  width: 100vw;
-  height: 100vh;
-  gap: 0;
-  background: #000;
-  grid-template-columns: repeat(var(--collage-columns), 1fr);
-  grid-template-rows: repeat(var(--collage-rows), 1fr);
-}
-
-.ed-modal-container.is-fullscreen .preview-collage img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-
-
-
-/* svg */
-.slideshow-toggle {
-  gap: 6px;
-}
-
-.slideshow-icon {
-  width: 28px;
-  height: 28px;
-  display: inline-grid;
-  place-items: center;
-}
-
-.slideshow-icon svg {
-  width: 28px;
-  height: 28px;
-  display: block;
-}
-
-.slideshow-icon path {
-  stroke: #1b2b35;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  transition: stroke 160ms ease;
-}
-
-.cfg-checkbox:checked + .slideshow-icon path {
-  stroke: #34a58e;
-}
-
-
-/* lupa */
-
-.image-magnifier {
-  position: fixed;
-  z-index: 2600;
-  border: 2px solid rgba(255,255,255,.9);
-  border-radius: 50%;
-  background-repeat: no-repeat;
-  background-color: #111;
-  box-shadow: 0 10px 30px rgba(0,0,0,.45);
-  pointer-events: none;
-  transform: translate(0, 0);
-}
-
-.preview-controls button.active {
-  background: rgba(52,165,142,.65);
-  color: #fff;
-}
 
 
 
 </style>
-
