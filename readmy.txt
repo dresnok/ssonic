@@ -6,7 +6,7 @@ Najważniejsze są dwa miejsca:
 
 1. Folder ze zdjęciami:
 
-src_my_source/foto
+./foto
 
 W tym folderze można tworzyć własne katalogi i dodawać zdjęcia. Po wczytaniu strony system automatycznie skanuje zawartość folderu i generuje miniatury zdjęć.
 
@@ -14,7 +14,7 @@ W widoku galerii wyświetlane są miniatury, natomiast po kliknięciu w zdjęcie
 
 2. Plik konfiguracyjny:
 
-src_my_source/source/config.js
+src_my_source/config.js
 
 W tym pliku można ustawić własne opcje działania galerii. Opis poszczególnych ustawień znajduje się bezpośrednio w pliku konfiguracyjnym.
 
