@@ -7,6 +7,8 @@ Aplikacja galerii fotograficznej wykorzystująca Vue 3, Vite oraz PHP.
 ```bash
 npm install
 npm run dev
+
+np. http://localhost:5173/
 ```
 
 Kompilacja wersji produkcyjnej:
