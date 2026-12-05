@@ -745,7 +745,7 @@ const selectFolder = (folder) => {
 
 const chooseCategory = (folder) => {
   selectFolder(folder)
-  categoryMenuOpen.value = false
+  categoryMenuOpen.value = true
 }
 
 const closeCategoryOnBlur = (event) => {
